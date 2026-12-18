@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>1/319｜先バレを引くゲーム</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    background:#101018; color:#f2f2f5;
+    display:flex; flex-direction:column; align-items:center;
+    min-height:100dvh; overflow-x:hidden;
+    user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  }
+  .screen { display:none; width:100%; max-width:430px; flex:1; flex-direction:column; align-items:center; padding:14px 16px 10px; }
+  .screen.active { display:flex; }
+
+  /* ---------- 共通 ---------- */
+  h1.title { font-size:52px; font-weight:900; letter-spacing:2px; margin-top:26px; }
+  h1.title .slash { color:#e8b13a; }
+  .subtitle { font-size:13px; color:#b9b9c6; margin-top:8px; text-align:center; line-height:1.7; }
+  .footer-note { font-size:10px; color:#7a7a88; text-align:center; line-height:1.7; padding:10px 18px 14px; max-width:430px; }
+  button { font-family:inherit; cursor:pointer; border:none; }
+
+  /* ---------- 広告枠 ---------- */
+  .ad-slot {
+    width:min(320px,92vw); margin:4px auto 10px; flex:none;
+    border:1px dashed #4a4a58; border-radius:6px; background:#181822;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:#8a8a98; text-decoration:none; overflow:hidden; position:relative;
+  }
+  .ad-slot .ad-pr {
+    position:absolute; top:2px; left:6px; font-size:9px; font-weight:700;
+    color:#c9c9d4; border:1px solid #55555f; border-radius:3px; padding:0 3px; line-height:1.5;
+  }
+  .ad-slot .ad-dummy { font-size:12px; letter-spacing:1px; }
+  .ad-slot img { width:100%; height:100%; object-fit:cover; display:block; }
+  .ad-slot .ad-text { font-size:13px; color:#e8e8ee; padding:6px 10px; text-align:center; line-height:1.5; }
+
+  /* ---------- 開始画面 ---------- */
+  .resume-box {
+    display:none; width:100%; margin-top:22px; padding:14px;
+    border:1px solid #e8b13a; border-radius:10px; background:#1d1a10; text-align:center;
+  }
+  .resume-box .r-text { font-size:14px; line-height:1.7; }
+  .resume-box .r-btns { margin-top:10px; display:flex; gap:10px; justify-content:center; }
+  .btn {
+    padding:10px 20px; border-radius:8px; font-size:14px; font-weight:700;
+    background:#e8b13a; color:#17130a;
+  }
+  .btn.sub { background:#2a2a38; color:#d8d8e2; }
+  .class-list { width:100%; margin-top:24px; display:flex; flex-direction:column; gap:12px; }
+  .class-card {
+    width:100%; text-align:left; padding:16px 18px; border-radius:12px;
+    background:#1c1c28; border:1px solid #33333f; color:#f2f2f5;
+  }
+  .class-card:active { background:#262633; }
+  .class-card .c-name { font-size:19px; font-weight:800; }
+  .class-card .c-name .c-prob { color:#e8b13a; margin-right:8px; }
+  .class-card .c-desc { font-size:12px; color:#a9a9b8; margin-top:5px; line-height:1.6; }
+  .start-note { font-size:11px; color:#7a7a88; margin-top:18px; text-align:center; line-height:1.7; }
+
+  /* ---------- プレイ画面 ---------- */
+  .play-head { width:100%; text-align:center; margin-top:2px; }
+  .play-class { font-size:14px; font-weight:700; color:#d8d8e2; }
+  .play-class .p-prob { color:#e8b13a; }
+  .play-fair { font-size:10px; color:#7a7a88; margin-top:3px; }
+  .inv-label { font-size:12px; color:#a9a9b8; margin-top:16px; letter-spacing:2px; }
+  .inv-num { font-size:46px; font-weight:900; line-height:1.15; font-variant-numeric:tabular-nums; }
+  .spin-num { font-size:16px; color:#c9c9d4; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .milestone {
+    height:24px; margin-top:10px; font-size:14px; font-weight:700; color:#e8b13a;
+    opacity:0; transition:opacity .25s;
+  }
+  .milestone.show { opacity:1; }
+  .btn-wrap { flex:1; display:flex; align-items:center; justify-content:center; width:100%; }
+  #spinBtn {
+    width:210px; height:210px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ff5f57, #c81e12 62%, #8f130b);
+    color:#fff; font-size:27px; font-weight:900; letter-spacing:3px;
+    box-shadow:0 10px 0 #5f0b06, 0 16px 28px rgba(0,0,0,.55), inset 0 -8px 18px rgba(0,0,0,.35), inset 0 6px 12px rgba(255,255,255,.35);
+    transition:transform .05s, box-shadow .05s;
+    touch-action:manipulation;
+  }
+  #spinBtn.pressed { transform:translateY(7px); box-shadow:0 3px 0 #5f0b06, 0 8px 16px rgba(0,0,0,.5), inset 0 -6px 14px rgba(0,0,0,.35), inset 0 6px 12px rgba(255,255,255,.3); }
+  #spinBtn:disabled { filter:grayscale(.35) brightness(.75); }
+  .quit-row { width:100%; display:flex; justify-content:center; padding-bottom:4px; }
+  #quitBtn { background:none; color:#8a8a98; font-size:13px; text-decoration:underline; padding:10px 18px; }
+
+  /* ---------- 当たり演出 ---------- */
+  #dimmer {
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:40;
+    align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:20px;
+  }
+  #dimmer.active { display:flex; }
+  #hitText { font-size:44px; font-weight:900; color:#ffd94d; letter-spacing:2px; display:none; text-shadow:0 0 24px rgba(255,180,0,.65); }
+  #hitInv { font-size:21px; margin-top:14px; display:none; line-height:1.6; }
+  #hitInv .big { font-size:34px; font-weight:900; color:#fff; }
+  #rushText { font-size:32px; font-weight:900; margin-top:20px; display:none; letter-spacing:1px; line-height:1.5; }
+  #rushText.in { color:#ff7ab8; text-shadow:0 0 20px rgba(255,80,160,.55); }
+  #rushText.out { color:#9aa3b2; font-size:24px; }
+  #toResultBtn { display:none; margin-top:30px; }
+
+  /* ---------- 虹色グロー（当たり確定後のみ・画面縁の祝福演出） ---------- */
+  #rainbowGlow { position:fixed; inset:0; pointer-events:none; z-index:60; opacity:0; }
+  #rainbowGlow.on { animation:rainbowGlowAnim 2.2s ease-out forwards; }
+  @keyframes rainbowGlowAnim {
+    0%   { opacity:0; filter:hue-rotate(0deg);
+           box-shadow:inset 0 0 14px 4px rgba(255,45,85,.55), inset 0 0 38px 12px rgba(255,140,0,.35), inset 0 0 80px 26px rgba(255,225,0,.22); }
+    10%  { opacity:1; filter:hue-rotate(60deg);
+           box-shadow:inset 0 0 26px 9px rgba(255,45,85,.95), inset 0 0 60px 20px rgba(255,140,0,.78), inset 0 0 120px 40px rgba(255,225,0,.52); }
+    28%  { opacity:.72; filter:hue-rotate(170deg);
+           box-shadow:inset 0 0 18px 6px rgba(255,45,85,.70), inset 0 0 46px 15px rgba(255,140,0,.55), inset 0 0 95px 30px rgba(255,225,0,.38); }
+    45%  { opacity:1; filter:hue-rotate(280deg);
+           box-shadow:inset 0 0 26px 9px rgba(255,45,85,.95), inset 0 0 60px 20px rgba(255,140,0,.78), inset 0 0 120px 40px rgba(255,225,0,.52); }
+    63%  { opacity:.68; filter:hue-rotate(390deg);
+           box-shadow:inset 0 0 17px 6px rgba(255,45,85,.66), inset 0 0 42px 14px rgba(255,140,0,.50), inset 0 0 88px 28px rgba(255,225,0,.34); }
+    80%  { opacity:.92; filter:hue-rotate(490deg);
+           box-shadow:inset 0 0 22px 8px rgba(255,45,85,.85), inset 0 0 52px 17px rgba(255,140,0,.66), inset 0 0 105px 34px rgba(255,225,0,.44); }
+    100% { opacity:0; filter:hue-rotate(600deg);
+           box-shadow:inset 0 0 12px 3px rgba(255,45,85,.40), inset 0 0 32px 10px rgba(255,140,0,.26), inset 0 0 66px 20px rgba(255,225,0,.16); }
+  }
+
+  /* ---------- 結果画面 ---------- */
+  .result-head { font-size:15px; color:#b9b9c6; margin-top:8px; letter-spacing:1px; }
+  .result-inv { font-size:54px; font-weight:900; line-height:1.2; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .result-spins { font-size:17px; color:#d8d8e2; margin-top:2px; }
+  .result-rush { font-size:20px; font-weight:800; margin-top:14px; }
+  .result-rush.in { color:#ff7ab8; }
+  .result-rush.out { color:#9aa3b2; }
+  .result-title-badge {
+    margin-top:16px; padding:9px 26px; border:2px solid #e8b13a; border-radius:999px;
+    font-size:21px; font-weight:900; color:#ffd94d; background:#1d1a10;
+  }
+  .result-honest { font-size:12px; color:#8a8a98; margin-top:16px; text-align:center; line-height:1.7; padding:0 8px; }
+  .result-btns { margin-top:24px; display:flex; flex-direction:column; gap:12px; width:100%; align-items:center; }
+  .btn.share { background:#000; color:#fff; border:1px solid #555; width:min(320px,92vw); padding:13px; font-size:15px; }
+  .btn.again { width:min(320px,92vw); padding:13px; font-size:15px; }
+</style>
+</head>
+<body>
+
+<!-- ================= 開始画面 ================= -->
+<section id="startScreen" class="screen active">
+  <h1 class="title">1<span class="slash">/</span>319</h1>
+  <p class="subtitle">1/99・1/319・1/399から選べる、先バレを引くゲーム<br>タップ＝1回転。当たった瞬間に、先バレが鳴る。</p>
+
+  <div id="resumeBox" class="resume-box">
+    <div class="r-text" id="resumeText"></div>
+    <div class="r-btns">
+      <button class="btn" id="resumeBtn">再開する</button>
+      <button class="btn sub" id="freshBtn">最初から</button>
+    </div>
+  </div>
+
+  <div class="class-list" id="classList"></div>
+  <p class="start-note">投資は 1回転＝¥50 で計算（実際のホールとは異なります）<br>どの台も、毎回転 独立抽選です</p>
+</section>
+
+<!-- ================= プレイ画面 ================= -->
+<section id="playScreen" class="screen">
+  <div id="adPlayTop"></div>
+  <div class="play-head">
+    <div class="play-class" id="playClass"></div>
+    <div class="play-fair" id="playFair"></div>
+  </div>
+  <div class="inv-label">投 資</div>
+  <div class="inv-num" id="invNum">¥0</div>
+  <div class="spin-num" id="spinNum">0 回転</div>
+  <div class="milestone" id="milestone"></div>
+  <div class="btn-wrap">
+    <button id="spinBtn">回転</button>
+  </div>
+  <div class="quit-row">
+    <button id="quitBtn">撤退する</button>
+  </div>
+</section>
+
+<!-- ================= 結果画面 ================= -->
+<section id="resultScreen" class="screen">
+  <div id="adResult"></div>
+  <div class="result-head" id="resultHead"></div>
+  <div class="result-inv" id="resultInv"></div>
+  <div class="result-spins" id="resultSpins"></div>
+  <div class="result-rush" id="resultRush"></div>
+  <div class="result-title-badge" id="resultTitle"></div>
+  <p class="result-honest" id="resultHonest"></p>
+  <div class="result-btns">
+    <button class="btn share" id="shareBtn">𝕏 で結果をポストする</button>
+    <button class="btn again" id="againBtn">もう1回</button>
+  </div>
+</section>
+
+<!-- 当たり演出オーバーレイ -->
+<div id="dimmer">
+  <div id="hitText">当たった！</div>
+  <div id="hitInv"></div>
+  <div id="rushText"></div>
+  <button class="btn" id="toResultBtn">結果を見る</button>
+</div>
+
+<!-- 虹色グロー（当たり確定後のみ発火する画面縁オーバーレイ） -->
+<div id="rainbowGlow"></div>
+
+<p class="footer-note">無料のミニゲームです。実際のお金は一切かかりません。<br>パチンコホールは18歳未満入場不可。</p>
+
+<script>
+"use strict";
+/* ============================================================
+   広告枠設定（アフィリエイト差し替え用）
+   url / img / text を実リンクに差し替えるだけで有効化される。
+   - url が空文字の間は「広告枠（準備中）」の仮表示になる
+   - img を入れると画像バナー、text だけならテキスト広告として表示
+   - width / height は表示寸法(px)。モバイルバナー想定 320×50〜320×100
+   ============================================================ */
+const AD_SLOTS = [
+  { id: "play-top", mount: "adPlayTop", url: "https://rpx.a8.net/svt/ejp?a8mat=4BIK8F+40OGMY+2HOM+BWGDT&rakuten=y&a8ejpredirect=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00ukcg4.2bo11d94.g00ukcg4.2bo12c56%2Fa26120694233_4BIK8F_40OGMY_2HOM_BWGDT%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Floopjapan%252Fen-qt-2%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Floopjapan%252Fi%252F10000023%252F%26rafcid%3Dwsc_i_is_a9f492a7-8ef9-40e2-ab89-4bc43a1ee283", img: "https://thumbnail.image.rakuten.co.jp/@0_mall/loopjapan/cabinet/12976344/13099317/13099359/imgrc0111241316.jpg?_ex=64x64", text: "Loop Quiet 2 耳栓 ¥3,490", width: 320, height: 60 },
+  { id: "result",   mount: "adResult",  url: "https://rpx.a8.net/svt/ejp?a8mat=4BIK8F+40OGMY+2HOM+BWGDT&rakuten=y&a8ejpredirect=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00ufpl4.2bo11bc8.g00ufpl4.2bo12c02%2Fa26120694233_4BIK8F_40OGMY_2HOM_BWGDT%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fcapital-kyoto%252Ftaiko-12772%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fcapital-kyoto%252Fi%252F10005847%252F%26rafcid%3Dwsc_i_is_a9f492a7-8ef9-40e2-ab89-4bc43a1ee283", img: "https://thumbnail.image.rakuten.co.jp/@0_mall/capital-kyoto/cabinet/10511688/12772_1.jpg?_ex=64x64", text: "虹バレポキューンボタン ¥5,500", width: 320, height: 100 }
+];
+
+// === LOGIC START ===
+// 台クラス定義（ユーザー決定：確率選択式／ラッシュ突入率は実機相場準拠）
+const CLASSES = [
+  { p: 99,  name: "甘デジ",   rushRate: 0.70 },
+  { p: 319, name: "ミドル",   rushRate: 0.50 },
+  { p: 399, name: "マックス", rushRate: 0.40 }
+];
+const COST_PER_SPIN = 50; // 1回転＝¥50（全クラス共通）
+
+// 抽選：毎回転 独立抽選
+function drawHit(p) { return Math.random() < 1 / p; }
+function drawRush(rushRate) { return Math.random() < rushRate; }
+
+// 称号判定（期待回転数＝p との比で決定。完全養分は複合条件）
+function titleFor(spins, p, rushIn) {
+  const ratio = spins / p;
+  if (ratio > 3 && !rushIn) return "完全養分";
+  if (ratio <= 0.5) return "神ヒキ";
+  if (ratio <= 1.5) return "妥当";
+  if (ratio <= 3) return "沼の住人";
+  return "伝説の養分";
+}
+
+// 「この確率で spins 回転以上ハマる確率」＝最初の spins-1 回転が全部外れる確率
+function hamariProb(p, spins) { return Math.pow(1 - 1 / p, spins - 1); }
+
+function fmtYen(n) { return "¥" + n.toLocaleString("ja-JP"); }
+
+function hamariPctText(p, spins) {
+  const pct = hamariProb(p, spins) * 100;
+  if (pct >= 9.95) return pct.toFixed(0) + "%";
+  if (pct >= 0.995) return pct.toFixed(1) + "%";
+  if (pct >= 0.01) return pct.toFixed(2) + "%";
+  return "0.01%未満";
+}
+
+function shareTextFor(kind, cls, spins, rushIn, title, url) {
+  const inv = fmtYen(spins * COST_PER_SPIN);
+  const head = "『1/319』\n" + cls.name + "（1/" + cls.p + "）";
+  if (kind === "quit") {
+    return head + "、投資" + inv + "（" + spins + "回転）で撤退。\nまだ出てない。\n\n続きは明日打つ\n" + url + "\n#イチノサンビャク";
+  }
+  const rushLine = "\nラッシュ：" + (rushIn ? "突入！" : "なし（単発）");
+  if (title === "神ヒキ") {
+    return head + "を投資" + inv + "（" + spins + "回転）で引いた。\n称号：神ヒキ" + rushLine + "\n\n先バレの音、脳に直接来る\n" + url + "\n#イチノサンビャク";
+  }
+  if (title === "妥当") {
+    return head + "を投資" + inv + "（" + spins + "回転）で引いた。\n称号：妥当" + rushLine + "\n\nまあ、こんなもん\n" + url + "\n#イチノサンビャク";
+  }
+  return head + "を投資" + inv + "（" + spins + "回転）でやっと引いた。\n称号：" + title + rushLine + "\n\n天井なしって、こういうこと\n" + url + "\n#イチノサンビャク";
+}
+// === LOGIC END ===
+
+/* ---------------- 広告枠レンダリング ---------------- */
+function renderAds() {
+  AD_SLOTS.forEach(function (slot) {
+    const mount = document.getElementById(slot.mount);
+    if (!mount) return;
+    mount.innerHTML = "";
+    const box = document.createElement(slot.url ? "a" : "div");
+    box.className = "ad-slot";
+    box.style.width = "min(" + slot.width + "px,92vw)";
+    box.style.height = slot.height + "px";
+    if (slot.url) { box.href = slot.url; box.target = "_blank"; box.rel = "sponsored noopener"; }
+    const pr = document.createElement("span");
+    pr.className = "ad-pr"; pr.textContent = "PR";
+    box.appendChild(pr);
+    if (slot.url && slot.img) {
+      const img = document.createElement("img");
+      img.src = slot.img; img.alt = slot.text || "広告";
+      box.appendChild(img);
+    } else if (slot.url && slot.text) {
+      const t = document.createElement("span");
+      t.className = "ad-text"; t.textContent = slot.text;
+      box.appendChild(t);
+    } else {
+      const d = document.createElement("span");
+      d.className = "ad-dummy"; d.textContent = "広告枠（準備中）";
+      box.appendChild(d);
+    }
+    mount.appendChild(box);
+  });
+}
+
+/* ---------------- サウンド（全てWebAudio合成・オリジナル） ---------------- */
+let actx = null, master = null;
+function audio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    actx = new AC();
+    master = actx.createGain(); master.gain.value = 0.9; master.connect(actx.destination);
+  }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function tone(opts) {
+  const ac = audio(); if (!ac) return;
+  const t0 = ac.currentTime + (opts.delay || 0);
+  const osc = ac.createOscillator(); osc.type = opts.type || "square";
+  osc.frequency.setValueAtTime(opts.f0, t0);
+  if (opts.f1) osc.frequency.exponentialRampToValueAtTime(opts.f1, t0 + opts.dur);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(opts.vol, t0 + (opts.attack || 0.004));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + opts.dur);
+  let node = osc;
+  if (opts.lowpass) {
+    const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = opts.lowpass;
+    osc.connect(f); node = f;
+  }
+  node.connect(g);
+  let out = g;
+  if (opts.echo) { // 簡易リバーブ（フィードバックディレイ）
+    const dl = ac.createDelay(0.5); dl.delayTime.value = 0.09;
+    const fb = ac.createGain(); fb.gain.value = 0.25;
+    const wet = ac.createGain(); wet.gain.value = 0.22;
+    g.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(master);
+  }
+  out.connect(master);
+  osc.start(t0); osc.stop(t0 + opts.dur + 0.05);
+}
+// タップ音：3種ローテーション
+const TAP_VARIANTS = [
+  { type: "square",   f0: 880, dur: 0.045, vol: 0.10 },
+  { type: "square",   f0: 660, dur: 0.045, vol: 0.10 },
+  { type: "triangle", f0: 990, dur: 0.055, vol: 0.12 }
+];
+let tapIdx = 0;
+function tapSound() { tone(TAP_VARIANTS[tapIdx++ % TAP_VARIANTS.length]); }
+// 先バレ音：v4-C「ポキューン意識・キラキラ尾」延長版（完全オリジナル合成）
+// 設計元 tools/make_senbare_candidates_v4.py 候補C を WebAudio へ移植し、
+// 着地持続 0.22→0.5秒・ベル減衰 約0.4→約0.8秒に延長（音の総長 約1.45秒）。
+// 冒頭ポップは爆音アクセント仕様：ポップ本体を最大ゲインにし、
+// ノイズバースト＋低音サンプを重ねて「ドンッ」と音の頭を立たせる。
+// 構成：ポップ（385→305Hz下降セトル＋トランジェント）→
+//       スイープ（520→1,940Hz、イージング＋オーバーシュート＋ウォブル）→
+//       着地持続＋高域ベル2音（3,880／5,820Hz）のきらめき尾。
+function senbareSound() {
+  const ac = audio(); if (!ac) return;
+  const t0 = ac.currentTime;
+  // 先バレ専用バス：簡易リバーブ（フィードバックディレイ）＋クリッピング防止リミッター
+  const bus = ac.createGain(); bus.gain.value = 1.0;
+  const lim = ac.createDynamicsCompressor();
+  lim.threshold.value = -8; lim.knee.value = 0; lim.ratio.value = 20;
+  lim.attack.value = 0.001; lim.release.value = 0.15;
+  bus.connect(lim); lim.connect(master);
+  const dl = ac.createDelay(0.5); dl.delayTime.value = 0.11;
+  const fb = ac.createGain(); fb.gain.value = 0.35;
+  const wet = ac.createGain(); wet.gain.value = 0.20;
+  bus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(master);
+
+  const N = 200;
+  function curve(dur, fn) {
+    const a = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const t = dur * i / (N - 1); a[i] = fn(t, t / dur); }
+    return a;
+  }
+  function scaled(c, s) {
+    const a = new Float32Array(c.length);
+    for (let i = 0; i < c.length; i++) a[i] = c[i] * s;
+    return a;
+  }
+  // 周波数カーブ＋ゲインカーブで1ボイス鳴らす（mult は倍音倍率、lp はローパス周波数）
+  function voice(type, fC, mult, gC, start, dur, lp) {
+    const o = ac.createOscillator(); o.type = type;
+    o.frequency.setValueCurveAtTime(mult === 1 ? fC : scaled(fC, mult), t0 + start, dur);
+    const g = ac.createGain();
+    g.gain.setValueCurveAtTime(gC, t0 + start, dur);
+    let node = o;
+    if (lp) {
+      const f = ac.createBiquadFilter(); f.type = "lowpass";
+      f.frequency.value = lp; f.Q.value = 0.71;
+      o.connect(f); node = f;
+    }
+    node.connect(g); g.connect(bus);
+    o.start(t0 + start); o.stop(t0 + start + dur + 0.05);
+  }
+
+  /* --- ポップ：385→305Hz下降セトル、0.09秒（音の頭＝最大パート） --- */
+  const popDur = 0.09;
+  const popF = curve(popDur, function (t, u) {
+    return 385 + (305 - 385) * (1 - Math.exp(-6 * u)) / (1 - Math.exp(-6));
+  });
+  const popE = curve(popDur, function (t) {
+    return Math.min(1, t / 0.003) * Math.exp(-26 * t);
+  });
+  const popG = 0.85 / 1.45 * 0.72; // スイープより明確に大きく配分
+  voice("sine", popF, 1, scaled(popE, popG), 0, popDur, 0);
+  voice("sine", popF, 2, scaled(popE, popG * 0.35), 0, popDur, 0);
+  voice("sine", popF, 3, scaled(popE, popG * 0.14), 0, popDur, 0);
+  // トランジェント1：ノイズバースト（約60ms、「ッ」のアタック）
+  (function () {
+    const len = Math.floor(ac.sampleRate * 0.06);
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-55 * i / ac.sampleRate);
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1600; bp.Q.value = 0.7;
+    const g = ac.createGain(); g.gain.value = 0.26;
+    src.connect(bp); bp.connect(g); g.connect(bus);
+    src.start(t0);
+  })();
+  // トランジェント2：低音サンプ（150→52Hzピッチドロップ＋倍音、「ドン」の胴）
+  const thDur = 0.18;
+  const thF = curve(thDur, function (t, u) { return 52 + (150 - 52) * Math.exp(-5.5 * u); });
+  const thE = curve(thDur, function (t) { return Math.min(1, t / 0.002) * Math.exp(-14 * t); });
+  const thG = 0.34;
+  voice("sine", thF, 1, scaled(thE, thG), 0, thDur, 0);
+  voice("sine", thF, 2, scaled(thE, thG * 0.55), 0, thDur, 0);
+  voice("sine", thF, 3, scaled(thE, thG * 0.28), 0, thDur, 0);
+
+  /* --- スイープ：520→1,940Hz／0.34秒＋着地持続0.5秒 --- */
+  const swDur = 0.34, swTotal = swDur + 0.50;
+  const swF = curve(swTotal, function (t) {
+    const u = Math.min(1, t / swDur);
+    const base = 520 * Math.pow(1940 / 520, 1 - Math.pow(1 - u, 2.2));
+    const bump = 1 + 0.055 * Math.exp(-Math.pow((u - 0.86) / 0.07, 2));
+    const wob = 1 + 0.014 * Math.sin(2 * Math.PI * 13 * t) * Math.pow(u, 3) * Math.exp(-1.2 * u);
+    return base * bump * wob;
+  });
+  const swE = curve(swTotal, function (t) {
+    const atk = Math.min(1, t / 0.012);
+    return atk * (t < swTotal - 0.14 ? 1 : Math.exp(-(t - (swTotal - 0.14)) * 16));
+  });
+  const swStart = 0.10, swK = 0.42;
+  voice("triangle", swF, 1, scaled(swE, 0.80 * 0.85 * swK), swStart, swTotal, 5200);
+  voice("sine", swF, 2, scaled(swE, 0.80 * 0.38 * swK), swStart, swTotal, 5200);
+  voice("sine", swF, 3, scaled(swE, 0.80 * 0.16 * swK), swStart, swTotal, 5200);
+
+  /* --- キラキラ尾：着地点に高域ベル2音（減衰 約0.8秒） --- */
+  function bell(freq, dur, vol, dec, start) {
+    [[1, 1.0, 1.0], [2.0, 0.45, 1.8], [2.99, 0.20, 2.6], [4.2, 0.10, 3.4]].forEach(function (p) {
+      const o = ac.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(freq * p[0], t0 + start);
+      const g = ac.createGain();
+      const e = curve(dur, function (t) { return Math.min(1, t / 0.001) * Math.exp(-dec * p[2] * t); });
+      g.gain.setValueCurveAtTime(scaled(e, vol * p[1] * 0.55), t0 + start, dur);
+      o.connect(g); g.connect(bus);
+      o.start(t0 + start); o.stop(t0 + start + dur + 0.05);
+    });
+  }
+  const landAt = swStart + swDur; // 0.44秒：スイープ到達点
+  bell(3880, 0.85, 0.16, 4.0, landAt);
+  bell(5820, 0.68, 0.09, 4.7, landAt + 0.07);
+}
+// 心臓音（ラッシュ判定のタメ用）：低い単音1回
+function heartbeatSound() { tone({ type: "sine", f0: 58, f1: 40, dur: 0.20, vol: 0.5, attack: 0.008 }); }
+// ラッシュ突入：短い上昇ファンファーレ（先バレとは別音色）
+function fanfareSound() {
+  [1046.50, 1318.51, 1567.98, 2093.00].forEach(function (f, i) {
+    tone({ type: "triangle", f0: f, dur: 0.16, vol: 0.20, delay: i * 0.085 });
+    tone({ type: "square", f0: f / 2, dur: 0.16, vol: 0.06, delay: i * 0.085 });
+  });
+}
+// ラッシュなし：短く沈む音
+function sinkSound() { tone({ type: "sine", f0: 280, f1: 105, dur: 0.5, vol: 0.22, attack: 0.01 }); }
+
+/* ---------------- 状態管理 ---------------- */
+const SAVE_KEY = "p1319_run";
+let cur = null;        // { cls, spins }
+let lastTapAt = 0;
+let busy = false;      // 当たり演出中
+let dispInv = 0, invAnim = null;
+let lastResult = null; // { kind, cls, spins, rushIn, title }
+
+function saveRun() {
+  if (cur) localStorage.setItem(SAVE_KEY, JSON.stringify({ p: cur.cls.p, spins: cur.spins }));
+}
+function loadRun() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    const cls = CLASSES.find(function (c) { return c.p === d.p; });
+    if (!cls || typeof d.spins !== "number" || d.spins < 0) return null;
+    return { cls: cls, spins: d.spins };
+  } catch (e) { return null; }
+}
+function clearRun() { localStorage.removeItem(SAVE_KEY); }
+
+function showScreen(id) {
+  ["startScreen", "playScreen", "resultScreen"].forEach(function (s) {
+    document.getElementById(s).classList.toggle("active", s === id);
+  });
+  window.scrollTo(0, 0);
+}
+
+/* ---------------- 開始画面 ---------------- */
+function buildStart() {
+  const list = document.getElementById("classList");
+  list.innerHTML = "";
+  CLASSES.forEach(function (cls) {
+    const b = document.createElement("button");
+    b.className = "class-card";
+    b.innerHTML = '<span class="c-name"><span class="c-prob">1/' + cls.p + '</span>' + cls.name + '</span>' +
+      '<div class="c-desc">ラッシュ突入率 ' + Math.round(cls.rushRate * 100) + '%／平均投資の目安 ' + fmtYen(cls.p * COST_PER_SPIN) + '</div>';
+    b.addEventListener("click", function () { audio(); startRun(cls, 0); });
+    list.appendChild(b);
+  });
+  const saved = loadRun();
+  const box = document.getElementById("resumeBox");
+  if (saved) {
+    box.style.display = "block";
+    document.getElementById("resumeText").textContent =
+      "前回のハマり：" + saved.spins + "回転／" + fmtYen(saved.spins * COST_PER_SPIN) +
+      "（" + saved.cls.name + " 1/" + saved.cls.p + "）から再開できます";
+    document.getElementById("resumeBtn").onclick = function () { audio(); startRun(saved.cls, saved.spins); };
+    document.getElementById("freshBtn").onclick = function () { clearRun(); buildStart(); };
+  } else {
+    box.style.display = "none";
+  }
+  showScreen("startScreen");
+}
+
+function startRun(cls, spins) {
+  cur = { cls: cls, spins: spins };
+  busy = false;
+  document.getElementById("playClass").innerHTML =
+    cls.name + ' <span class="p-prob">1/' + cls.p + '</span>';
+  document.getElementById("playFair").textContent =
+    "確率 1/" + cls.p + "／毎回転 独立抽選／ラッシュ突入率 " + Math.round(cls.rushRate * 100) + "%";
+  dispInv = spins * COST_PER_SPIN;
+  renderPlay();
+  saveRun();
+  showScreen("playScreen");
+}
+
+function renderPlay() {
+  document.getElementById("invNum").textContent = fmtYen(cur.spins * COST_PER_SPIN);
+  document.getElementById("spinNum").textContent = cur.spins + " 回転";
+}
+
+function animateInv(from, to) {
+  if (invAnim) cancelAnimationFrame(invAnim);
+  const t0 = performance.now(), dur = 140;
+  const el = document.getElementById("invNum");
+  function step(t) {
+    const k = Math.min(1, (t - t0) / dur);
+    const v = Math.round(from + (to - from) * k);
+    el.textContent = fmtYen(v);
+    if (k < 1) invAnim = requestAnimationFrame(step);
+  }
+  invAnim = requestAnimationFrame(step);
+}
+
+let milestoneTimer = null;
+function flashMilestone(text) {
+  const el = document.getElementById("milestone");
+  el.textContent = text;
+  el.classList.add("show");
+  if (milestoneTimer) clearTimeout(milestoneTimer);
+  milestoneTimer = setTimeout(function () { el.classList.remove("show"); }, 2100);
+}
+
+/* ---------------- プレイ ---------------- */
+const spinBtn = document.getElementById("spinBtn");
+spinBtn.addEventListener("click", function () {
+  if (!cur || busy) return;
+  const now = performance.now();
+  if (now - lastTapAt < 100) return; // 受付上限 約10回/秒（連打対応）
+  lastTapAt = now;
+  spinBtn.classList.add("pressed");
+  setTimeout(function () { spinBtn.classList.remove("pressed"); }, 70);
+
+  cur.spins++;
+  const hit = drawHit(cur.cls.p);
+  if (hit) { onHit(); return; }
+  tapSound();
+  animateInv(dispInv, cur.spins * COST_PER_SPIN);
+  dispInv = cur.spins * COST_PER_SPIN;
+  document.getElementById("spinNum").textContent = cur.spins + " 回転";
+  saveRun();
+  // 節目表示（事実の通過のみ・確率示唆なし）
+  if (cur.spins === 777) {
+    flashMilestone("777回転到達！（当たりとは無関係）");
+  } else if (cur.spins % 100 === 0) {
+    flashMilestone(cur.spins + "回転／投資" + fmtYen(cur.spins * COST_PER_SPIN) + "突破");
+  }
+});
+
+/* ---------------- 当たり演出 ---------------- */
+function onHit() {
+  busy = true;
+  spinBtn.disabled = true;
+  const cls = cur.cls, spins = cur.spins;
+  const rushIn = drawRush(cls.rushRate);
+  const title = titleFor(spins, cls.p, rushIn);
+  lastResult = { kind: "hit", cls: cls, spins: spins, rushIn: rushIn, title: title };
+  clearRun();
+
+  const dim = document.getElementById("dimmer");
+  const hitText = document.getElementById("hitText");
+  const hitInv = document.getElementById("hitInv");
+  const rushText = document.getElementById("rushText");
+  const toResult = document.getElementById("toResultBtn");
+  hitText.style.display = "none"; hitInv.style.display = "none";
+  rushText.style.display = "none"; toResult.style.display = "none";
+  dim.classList.add("active");
+
+  // 0.3秒の「間」→ 先バレ
+  setTimeout(function () {
+    senbareSound();
+    // 画面縁の虹色グロー（当たり確定後の祝福演出。約2.2秒で自動消灯）
+    const glow = document.getElementById("rainbowGlow");
+    glow.classList.remove("on"); void glow.offsetWidth; glow.classList.add("on");
+    if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+    hitText.style.display = "block";
+    hitInv.style.display = "block";
+    hitInv.innerHTML = cls.name + "（1/" + cls.p + "）を<br><span class=\"big\">" +
+      fmtYen(spins * COST_PER_SPIN) + "</span>（" + spins + "回転）で引いた";
+    countUpHitInv(Math.max(0, spins * COST_PER_SPIN - 2500), spins * COST_PER_SPIN);
+  }, 300);
+
+  // ラッシュ判定：タメ（静止＋心臓音）→ 開示
+  setTimeout(function () { heartbeatSound(); }, 1750);
+  setTimeout(function () {
+    rushText.style.display = "block";
+    rushText.className = rushIn ? "in" : "out";
+    rushText.textContent = rushIn ? "ラッシュ突入！" : "ラッシュなし（単発）";
+    if (rushIn) { fanfareSound(); if (navigator.vibrate) navigator.vibrate(150); }
+    else sinkSound();
+    toResult.style.display = "inline-block";
+  }, 2550);
+}
+
+function countUpHitInv(from, to) {
+  const big = document.querySelector("#hitInv .big");
+  if (!big) return;
+  const t0 = performance.now(), dur = 800;
+  function step(t) {
+    const k = Math.min(1, (t - t0) / dur);
+    big.textContent = fmtYen(Math.round(from + (to - from) * k));
+    if (k < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+document.getElementById("toResultBtn").addEventListener("click", function () {
+  document.getElementById("dimmer").classList.remove("active");
+  document.getElementById("rainbowGlow").classList.remove("on");
+  spinBtn.disabled = false;
+  busy = false;
+  showResult();
+});
+
+/* ---------------- 撤退 ---------------- */
+document.getElementById("quitBtn").addEventListener("click", function () {
+  if (!cur || busy) return;
+  lastResult = { kind: "quit", cls: cur.cls, spins: cur.spins, rushIn: null, title: null };
+  clearRun();
+  showResult();
+});
+
+/* ---------------- 結果画面 ---------------- */
+function showResult() {
+  const r = lastResult;
+  const inv = r.spins * COST_PER_SPIN;
+  document.getElementById("resultHead").textContent =
+    r.cls.name + "（1/" + r.cls.p + "）" + (r.kind === "quit" ? " ― 撤退" : " ― 当たり");
+  document.getElementById("resultInv").textContent = fmtYen(inv);
+  document.getElementById("resultSpins").textContent = r.spins + " 回転";
+  const rushEl = document.getElementById("resultRush");
+  const titleEl = document.getElementById("resultTitle");
+  if (r.kind === "quit") {
+    rushEl.textContent = "まだ出てない";
+    rushEl.className = "result-rush out";
+    titleEl.style.display = "none";
+    document.getElementById("resultHonest").textContent =
+      "この確率（1/" + r.cls.p + "）で" + r.spins + "回転以上ハマる確率は " +
+      hamariPctText(r.cls.p, r.spins + 1) + " でした。確率は毎回転変わりません。";
+  } else {
+    rushEl.textContent = r.rushIn ? "ラッシュ突入！" : "ラッシュなし（単発）";
+    rushEl.className = "result-rush " + (r.rushIn ? "in" : "out");
+    titleEl.style.display = "inline-block";
+    titleEl.textContent = "称号：" + r.title;
+    document.getElementById("resultHonest").textContent =
+      "この確率（1/" + r.cls.p + "）で" + r.spins + "回転以上ハマる確率は " +
+      hamariPctText(r.cls.p, r.spins) + " でした。";
+  }
+  showScreen("resultScreen");
+}
+
+document.getElementById("shareBtn").addEventListener("click", function () {
+  const r = lastResult;
+  const text = shareTextFor(r.kind, r.cls, r.spins, r.rushIn, r.title, location.href);
+  window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
+});
+
+document.getElementById("againBtn").addEventListener("click", function () {
+  clearRun();
+  cur = null;
+  buildStart();
+});
+
+/* ---------------- 初期化 ---------------- */
+renderAds();
+buildStart();
+</script>
+</body>
+</html>
