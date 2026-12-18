@@ -134,8 +134,9 @@
     margin-top:16px; padding:9px 26px; border:2px solid #e8b13a; border-radius:999px;
     font-size:21px; font-weight:900; color:#ffd94d; background:#1d1a10;
   }
-  .result-honest { font-size:12px; color:#8a8a98; margin-top:16px; text-align:center; line-height:1.7; padding:0 8px; }
-  .result-honest .note { font-size:10px; color:#666672; }
+  .result-honest { font-size:13px; color:#c9c9d6; margin-top:16px; text-align:center; line-height:1.7; padding:0 8px; }
+  .result-honest .rank { display:block; font-size:18px; font-weight:800; color:#ffffff; margin-bottom:2px; }
+  .result-honest .note { font-size:10px; color:#9a9aa8; }
   .result-record { margin-top:12px; font-size:14px; font-weight:700; color:#ffd76a; background:rgba(255,183,58,.12); border:1px solid rgba(255,183,58,.45); border-radius:999px; padding:7px 16px; }
   .result-btns { margin-top:24px; display:flex; flex-direction:column; gap:12px; width:100%; align-items:center; }
   .btn.share { background:#000; color:#fff; border:1px solid #555; width:min(320px,92vw); padding:13px; font-size:15px; }
@@ -219,8 +220,8 @@
    - width / height は表示寸法(px)。モバイルバナー想定 320×50〜320×100
    ============================================================ */
 const AD_SLOTS = [
-  { id: "play-top", mount: "adPlayTop", url: "https://rpx.a8.net/svt/ejp?a8mat=4BIK8F+40OGMY+2HOM+BWGDT&rakuten=y&a8ejpredirect=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00ufpl4.2bo11bc8.g00ufpl4.2bo12c02%2Fa26120694233_4BIK8F_40OGMY_2HOM_BWGDT%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fcapital-kyoto%252Ftaiko-12772%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fcapital-kyoto%252Fi%252F10005847%252F%26rafcid%3Dwsc_i_is_a9f492a7-8ef9-40e2-ab89-4bc43a1ee283", img: "https://thumbnail.image.rakuten.co.jp/@0_mall/capital-kyoto/cabinet/10511688/12772_1.jpg?_ex=400x400", text: "虹バレポキューンボタン ¥5,500", width: 320, height: 60 },
-  { id: "result",   mount: "adResult",  url: "https://rpx.a8.net/svt/ejp?a8mat=4BIK8F+40OGMY+2HOM+BWGDT&rakuten=y&a8ejpredirect=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00ukcg4.2bo11d94.g00ukcg4.2bo12c56%2Fa26120694233_4BIK8F_40OGMY_2HOM_BWGDT%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Floopjapan%252Fen-qt-2%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Floopjapan%252Fi%252F10000023%252F%26rafcid%3Dwsc_i_is_a9f492a7-8ef9-40e2-ab89-4bc43a1ee283", img: "https://thumbnail.image.rakuten.co.jp/@0_mall/loopjapan/cabinet/12976344/13099317/13099359/imgrc0111241316.jpg?_ex=400x400", text: "Loop Quiet 2 耳栓 ¥3,490", width: 320, height: 100 }
+  { id: "play-top", mount: "adPlayTop", url: "https://rpx.a8.net/svt/ejp?a8mat=4BIK8F+40OGMY+2HOM+BWGDT&rakuten=y&a8ejpredirect=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00ufpl4.2bo11bc8.g00ufpl4.2bo12c02%2Fa26120694233_4BIK8F_40OGMY_2HOM_BWGDT%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fcapital-kyoto%252Ftaiko-12772%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fcapital-kyoto%252Fi%252F10005847%252F%26rafcid%3Dwsc_i_is_a9f492a7-8ef9-40e2-ab89-4bc43a1ee283", img: "https://thumbnail.image.rakuten.co.jp/@0_mall/capital-kyoto/cabinet/10511688/12772_1.jpg?_ex=400x400", text: "虹バレポキューンボタン ¥5,500", width: 320, height: 100 },
+  { id: "result",   mount: "adResult",  url: "https://rpx.a8.net/svt/ejp?a8mat=4BIK8F+40OGMY+2HOM+BWGDT&rakuten=y&a8ejpredirect=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00ukcg4.2bo11d94.g00ukcg4.2bo12c56%2Fa26120694233_4BIK8F_40OGMY_2HOM_BWGDT%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Floopjapan%252Fen-qt-2%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Floopjapan%252Fi%252F10000023%252F%26rafcid%3Dwsc_i_is_a9f492a7-8ef9-40e2-ab89-4bc43a1ee283", img: "https://thumbnail.image.rakuten.co.jp/@0_mall/loopjapan/cabinet/12976344/13099317/13099359/imgrc0111241316.jpg?_ex=400x400", text: "Loop Quiet 2 耳栓 ¥3,490", width: 320, height: 150 }
 ];
 
 // === LOGIC START ===
@@ -751,7 +752,7 @@ function showResult() {
       ? "確率では1000人中 約" + rankOf1000(r.cls.p, r.spins) + "番目の早引きでした"
       : "ここまでハマるのは、100人中 約" + depthOf100(r.cls.p, r.spins) + "人だけ";
     document.getElementById("resultHonest").innerHTML =
-      rankMain + "<br><span class=\"note\">※順位は実プレイヤーの集計ではなく、確率からの換算です</span>";
+      "<span class=\"rank\">" + rankMain + "</span><span class=\"note\">※順位は実プレイヤーの集計ではなく、確率からの換算です</span>";
     const recMsg = recordRun(r.cls, r.spins);
     if (recMsg) { recEl.textContent = recMsg; recEl.style.display = "inline-block"; }
     else recEl.style.display = "none";
