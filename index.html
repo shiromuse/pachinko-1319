@@ -90,15 +90,6 @@
   #quitBtn { background:none; color:#8a8a98; font-size:13px; text-decoration:underline; padding:10px 18px; }
 
   /* ---------- 当たり演出 ---------- */
-  /* スピード線（長押し中のみ・入力への手応え演出） */
-  #speedLines { position:fixed; inset:0; pointer-events:none; z-index:40; opacity:0; transition:opacity .15s; }
-  #speedLines.on { opacity:1; }
-  #speedLines .sl { position:absolute; top:0; bottom:0; width:58px;
-    background:repeating-linear-gradient(180deg, rgba(255,255,255,0) 0 26px, rgba(255,255,255,.34) 26px 30px, rgba(255,255,255,0) 30px 58px);
-    background-size:100% 116px; animation:slMove .26s linear infinite; }
-  #speedLines .sl.l { left:0; }
-  #speedLines .sl.r { right:0; }
-  @keyframes slMove { from { background-position:0 0; } to { background-position:0 116px; } }
   /* カウンターの数字ポップ */
   .pop { animation:popAnim .1s ease-out; }
   @keyframes popAnim { 0% { transform:scale(1.14); } 100% { transform:scale(1); } }
@@ -232,7 +223,6 @@
 </div>
 
 <!-- 虹色グロー（当たり確定後のみ発火する画面縁オーバーレイ） -->
-<div id="speedLines"><div class="sl l"></div><div class="sl r"></div></div>
 <div id="gamingRainbow"></div>
 <div id="rainbowGlow"></div>
 
@@ -692,14 +682,12 @@ let holdTimer = null;
 function stopHold() {
   if (holdTimer) { clearInterval(holdTimer); holdTimer = null; }
   spinBtn.classList.remove("pressed");
-  document.getElementById("speedLines").classList.remove("on");
 }
 spinBtn.addEventListener("pointerdown", function (e) {
   e.preventDefault();
   doSpin();
   stopHold();
   holdTimer = setInterval(doSpin, 100);
-  if (cur && !busy) document.getElementById("speedLines").classList.add("on");
 });
 spinBtn.addEventListener("pointerup", stopHold);
 spinBtn.addEventListener("pointercancel", stopHold);
@@ -710,7 +698,6 @@ spinBtn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 function onHit() {
   busy = true;
   spinBtn.disabled = true;
-  document.getElementById("speedLines").classList.remove("on");
   const cls = cur.cls, spins = cur.spins;
   const rushIn = drawRush(cls.rushRate);
   const title = titleFor(spins, cls.p, rushIn);
