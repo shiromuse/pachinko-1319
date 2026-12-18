@@ -252,11 +252,11 @@ function drawRush(rushRate) { return Math.random() < rushRate; }
 // 称号判定（期待回転数＝p との比で決定。完全養分は複合条件）
 function titleFor(spins, p, rushIn) {
   const ratio = spins / p;
-  if (ratio > 3 && !rushIn) return "当たったのに負けた";
-  if (ratio <= 0.5) return "どうせ明日、取り返される";
-  if (ratio <= 1.5) return "平均という名の敗北";
-  if (ratio <= 3) return "財布だけ痩せていく";
-  return "ホールの電気代は払っといた";
+  if (ratio > 3 && !rushIn) return "引く意味、あった？";
+  if (ratio <= 0.5) return "その運、ここで使うな";
+  if (ratio <= 1.5) return "時間だけ溶けた";
+  if (ratio <= 3) return "中身のない財布が完成した";
+  return "店の改装費、出資しといた";
 }
 
 // 「この確率で spins 回転以上ハマる確率」＝最初の spins-1 回転が全部外れる確率
@@ -318,13 +318,13 @@ function shareTextFor(kind, cls, spins, rushIn, title, url) {
   const rankLine = spins <= cls.p
     ? "\n確率では1000人中 約" + rankOf1000(cls.p, spins) + "番目の早引き"
     : "\n100人中 約" + depthOf100(cls.p, spins) + "人しか行かない沼だった";
-  if (title === "どうせ明日、取り返される") {
-    return head + "を投資" + inv + "（" + spins + "回転）で引いた。\n称号：" + title + rushLine + rankLine + "\n\n先バレの音、脳に直接来る\n" + url + "\n#イチノサンビャク";
+  if (title === "その運、ここで使うな") {
+    return head + "を投資" + inv + "（" + spins + "回転）で引いた。\n称号：" + title + rushLine + rankLine + "\n\n浮かれてると、明日死ぬ\n" + url + "\n#イチノサンビャク";
   }
-  if (title === "平均という名の敗北") {
-    return head + "を投資" + inv + "（" + spins + "回転）で引いた。\n称号：" + title + rushLine + rankLine + "\n\nまあ、こんなもん\n" + url + "\n#イチノサンビャク";
+  if (title === "時間だけ溶けた") {
+    return head + "を投資" + inv + "（" + spins + "回転）で引いた。\n称号：" + title + rushLine + rankLine + "\n\n何も起きなかった。いつも通り\n" + url + "\n#イチノサンビャク";
   }
-  return head + "を投資" + inv + "（" + spins + "回転）でやっと引いた。\n称号：" + title + rushLine + rankLine + "\n\n天井なしって、こういうこと\n" + url + "\n#イチノサンビャク";
+  return head + "を投資" + inv + "（" + spins + "回転）でやっと引いた。\n称号：" + title + rushLine + rankLine + "\n\n誰か止めてくれればよかったのに\n" + url + "\n#イチノサンビャク";
 }
 // === LOGIC END ===
 
