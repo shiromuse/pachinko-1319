@@ -597,7 +597,7 @@ function renderPlay() {
 
 function animateInv(from, to) {
   if (invAnim) cancelAnimationFrame(invAnim);
-  const t0 = performance.now(), dur = 140;
+  const t0 = performance.now(), dur = 80;
   const el = document.getElementById("invNum");
   function step(t) {
     const k = Math.min(1, (t - t0) / dur);
@@ -629,7 +629,14 @@ spinBtn.addEventListener("click", function () {
 
   cur.spins++;
   const hit = drawHit(cur.cls.p);
-  if (hit) { onHit(); return; }
+  if (hit) {
+    // 当たり回転分もカウンターへ即時反映（結果画面の金額と一致させる）
+    if (invAnim) cancelAnimationFrame(invAnim);
+    dispInv = cur.spins * COST_PER_SPIN;
+    document.getElementById("invNum").textContent = fmtYen(dispInv);
+    document.getElementById("spinNum").textContent = cur.spins + " 回転";
+    onHit(); return;
+  }
   tapSound();
   animateInv(dispInv, cur.spins * COST_PER_SPIN);
   dispInv = cur.spins * COST_PER_SPIN;
