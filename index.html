@@ -135,6 +135,8 @@
     font-size:21px; font-weight:900; color:#ffd94d; background:#1d1a10;
   }
   .result-honest { font-size:12px; color:#8a8a98; margin-top:16px; text-align:center; line-height:1.7; padding:0 8px; }
+  .result-honest .note { font-size:10px; color:#666672; }
+  .result-record { margin-top:12px; font-size:14px; font-weight:700; color:#ffd76a; background:rgba(255,183,58,.12); border:1px solid rgba(255,183,58,.45); border-radius:999px; padding:7px 16px; }
   .result-btns { margin-top:24px; display:flex; flex-direction:column; gap:12px; width:100%; align-items:center; }
   .btn.share { background:#000; color:#fff; border:1px solid #555; width:min(320px,92vw); padding:13px; font-size:15px; }
   .btn.again { width:min(320px,92vw); padding:13px; font-size:15px; }
@@ -186,6 +188,7 @@
   <div class="result-spins" id="resultSpins"></div>
   <div class="result-rush" id="resultRush"></div>
   <div class="result-title-badge" id="resultTitle"></div>
+  <div class="result-record" id="resultRecord" style="display:none"></div>
   <p class="result-honest" id="resultHonest"></p>
   <div class="result-btns">
     <button class="btn share" id="shareBtn">𝕏 で結果をポストする</button>
@@ -256,6 +259,42 @@ function hamariPctText(p, spins) {
   return "0.01%未満";
 }
 
+// 順位換算（理論値）：spins回転目に当たる＝1000人中 約rank番目の早さ
+function rankOf1000(p, spins) {
+  const f = 1 - Math.pow(1 - 1 / p, spins); // spins回転以内に当たる確率
+  return Math.max(1, Math.round(1000 * f));
+}
+// ハマり深度：spins回転目まで到達する（＝spins-1回転連続で外れる）人の割合（100人中）
+function depthOf100(p, spins) {
+  return Math.max(1, Math.round(100 * Math.pow(1 - 1 / p, spins - 1)));
+}
+
+// 歴代記録（クラス別・当たりで終わったrunのみ。撤退は含めない）
+const HISTORY_KEY = "p1319_history_v1";
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || {}; }
+  catch (e) { return {}; }
+}
+// 今回のrunを記録し、表示すべき記録イベント文言（なければ null）を返す
+function recordRun(cls, spins) {
+  const h = loadHistory();
+  const arr = h[cls.p] || [];
+  let msg = null;
+  if (arr.length > 0 && spins < Math.min.apply(null, arr)) {
+    msg = "自己ベスト更新！ このクラスで歴代いちばん早い当たり";
+  } else {
+    const withNow = arr.concat([spins]).sort(function (a, b) { return b - a; });
+    const rank = withNow.indexOf(spins) + 1;
+    if (arr.length >= 2 && rank <= 3 && spins > cls.p) {
+      msg = "歴代ハマり 第" + rank + "位（このクラス）";
+    }
+  }
+  arr.push(spins);
+  h[cls.p] = arr;
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); } catch (e) {}
+  return msg;
+}
+
 function shareTextFor(kind, cls, spins, rushIn, title, url) {
   const inv = fmtYen(spins * COST_PER_SPIN);
   const head = "『1/319』\n" + cls.name + "（1/" + cls.p + "）";
@@ -263,13 +302,16 @@ function shareTextFor(kind, cls, spins, rushIn, title, url) {
     return head + "、投資" + inv + "（" + spins + "回転）で撤退。\nまだ出てない。\n\n続きは明日打つ\n" + url + "\n#イチノサンビャク";
   }
   const rushLine = "\nラッシュ：" + (rushIn ? "突入！" : "なし（単発）");
+  const rankLine = spins <= cls.p
+    ? "\n確率では1000人中 約" + rankOf1000(cls.p, spins) + "番目の早引き"
+    : "\n100人中 約" + depthOf100(cls.p, spins) + "人しか行かない沼だった";
   if (title === "どうせ明日、取り返される") {
-    return head + "を投資" + inv + "（" + spins + "回転）で引いた。\n称号：" + title + rushLine + "\n\n先バレの音、脳に直接来る\n" + url + "\n#イチノサンビャク";
+    return head + "を投資" + inv + "（" + spins + "回転）で引いた。\n称号：" + title + rushLine + rankLine + "\n\n先バレの音、脳に直接来る\n" + url + "\n#イチノサンビャク";
   }
   if (title === "平均という名の敗北") {
-    return head + "を投資" + inv + "（" + spins + "回転）で引いた。\n称号：" + title + rushLine + "\n\nまあ、こんなもん\n" + url + "\n#イチノサンビャク";
+    return head + "を投資" + inv + "（" + spins + "回転）で引いた。\n称号：" + title + rushLine + rankLine + "\n\nまあ、こんなもん\n" + url + "\n#イチノサンビャク";
   }
-  return head + "を投資" + inv + "（" + spins + "回転）でやっと引いた。\n称号：" + title + rushLine + "\n\n天井なしって、こういうこと\n" + url + "\n#イチノサンビャク";
+  return head + "を投資" + inv + "（" + spins + "回転）でやっと引いた。\n称号：" + title + rushLine + rankLine + "\n\n天井なしって、こういうこと\n" + url + "\n#イチノサンビャク";
 }
 // === LOGIC END ===
 
@@ -684,10 +726,12 @@ function showResult() {
   document.getElementById("resultSpins").textContent = r.spins + " 回転";
   const rushEl = document.getElementById("resultRush");
   const titleEl = document.getElementById("resultTitle");
+  const recEl = document.getElementById("resultRecord");
   if (r.kind === "quit") {
     rushEl.textContent = "まだ出てない";
     rushEl.className = "result-rush out";
     titleEl.style.display = "none";
+    recEl.style.display = "none";
     document.getElementById("resultHonest").textContent =
       "この確率（1/" + r.cls.p + "）で" + r.spins + "回転以上ハマる確率は " +
       hamariPctText(r.cls.p, r.spins + 1) + " でした。確率は毎回転変わりません。";
@@ -696,9 +740,14 @@ function showResult() {
     rushEl.className = "result-rush " + (r.rushIn ? "in" : "out");
     titleEl.style.display = "inline-block";
     titleEl.textContent = "称号：" + r.title;
-    document.getElementById("resultHonest").textContent =
-      "この確率（1/" + r.cls.p + "）で" + r.spins + "回転以上ハマる確率は " +
-      hamariPctText(r.cls.p, r.spins) + " でした。";
+    const rankMain = r.spins <= r.cls.p
+      ? "確率では1000人中 約" + rankOf1000(r.cls.p, r.spins) + "番目の早引きでした"
+      : "ここまでハマるのは、100人中 約" + depthOf100(r.cls.p, r.spins) + "人だけ";
+    document.getElementById("resultHonest").innerHTML =
+      rankMain + "<br><span class=\"note\">※順位は実プレイヤーの集計ではなく、確率からの換算です</span>";
+    const recMsg = recordRun(r.cls, r.spins);
+    if (recMsg) { recEl.textContent = recMsg; recEl.style.display = "inline-block"; }
+    else recEl.style.display = "none";
   }
   showScreen("resultScreen");
 }
